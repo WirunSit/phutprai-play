@@ -1,0 +1,17 @@
+{
+ "source": "webm.data.unityweb",
+ "parts": [
+  {
+   "name": "webm.data.unityweb.part0",
+   "size": 99614720
+  },
+  {
+   "name": "webm.data.unityweb.part1",
+   "size": 99614720
+  },
+  {
+   "name": "webm.data.unityweb.part2",
+   "size": 64904249
+  }
+ ]
+}

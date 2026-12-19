@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1a1c">
+<title>ภูตไพร · Phutprai</title>
+<link rel="icon" href="TemplateData/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --mint: #9ff0d6; --cream: #fff4d6; --gold: #ffd98a; --ink: #0b1a1c; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: #eef6f2; font-family: "Prompt", "Segoe UI", Tahoma, sans-serif; overflow: hidden;
+    overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #unity-canvas { width: 100%; height: 100%; display: block; background: var(--ink); touch-action: none; }
+  #turn { display: none; position: fixed; inset: 0; z-index: 9; background: var(--ink); align-items: center; justify-content: center; text-align: center; font-size: 20px; padding: 24px; }
+  @media (orientation: portrait) { body.touch #turn { display: flex; } }
+
+  /* ---------- loading screen ---------- */
+  #loader { position: fixed; inset: 0; overflow: hidden; background: var(--ink); transition: opacity .9s ease; }
+  #loader.done { opacity: 0; pointer-events: none; }
+  #bg { position: absolute; inset: -4%; background: #18322f url("TemplateData/bg.jpg") center / cover no-repeat;
+    animation: drift 40s ease-in-out infinite alternate; filter: saturate(1.08); }
+  @keyframes drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.08) translate(-1.5%, -1%); } }
+  #veil { position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 30%, rgba(11,26,28,0) 0%, rgba(11,26,28,.25) 55%, rgba(11,26,28,.7) 100%),
+                linear-gradient(180deg, rgba(11,26,28,.35) 0%, rgba(11,26,28,0) 30%, rgba(11,26,28,.15) 60%, rgba(11,26,28,.92) 100%); }
+  #motes { position: absolute; inset: 0; pointer-events: none; }
+  .mote { position: absolute; bottom: -10px; width: 6px; height: 6px; border-radius: 50%;
+    background: radial-gradient(circle, #fffbe6 0%, rgba(190,255,225,.85) 40%, rgba(160,255,220,0) 72%);
+    animation: rise linear infinite; opacity: 0; }
+  @keyframes rise { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: .9; } 85% { opacity: .7; }
+    100% { transform: translate(var(--sway), -105vh); opacity: 0; } }
+
+  #brand { position: absolute; left: 0; right: 0; top: 13vh; text-align: center; }
+  #logo { margin: 0; font-family: "Chonburi", "Prompt", serif; font-weight: 400; line-height: 1.15;
+    font-size: clamp(54px, 13vh, 132px); letter-spacing: .02em;
+    background: linear-gradient(180deg, var(--cream) 10%, var(--gold) 55%, #f0a85e 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 3px 0 rgba(60,30,10,.6)) drop-shadow(0 0 18px rgba(0,0,0,.45)) drop-shadow(0 0 26px rgba(255,220,150,.3)); }
+  #sub { display: inline-block; margin-top: .6vh; padding: .25em 1.1em; border-radius: 999px; background: rgba(8,22,24,.45); font-size: clamp(13px, 2.3vh, 19px); letter-spacing: .16em; color: var(--mint); text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+
+  #pals { position: absolute; left: 0; right: 0; bottom: calc(clamp(118px, 22vh, 190px)); display: flex; justify-content: center; gap: clamp(6px, 1.6vw, 22px); pointer-events: none; }
+  #pals img { width: min(clamp(64px, 14vh, 140px), 13vw); height: auto; filter: drop-shadow(0 6px 10px rgba(0,0,0,.45));
+    -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 98%); mask-image: linear-gradient(180deg, #000 62%, transparent 98%);
+    animation: bob 3.2s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-9px) rotate(1.5deg); } }
+
+  /* runners: creatures' own run / walk / fly cycles (AgentScripts/RunSprites.cs) playing tag along the ground line */
+  #meadow { position: absolute; inset: 0; pointer-events: none; }
+  #pals.hide { display: none; }
+  .runner { position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; will-change: transform; -webkit-tap-highlight-color: transparent; }
+  .runner .spr { width: 100%; height: 100%; background-repeat: no-repeat; filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
+  .shadow { position: absolute; left: 0; top: 0; border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.38), rgba(0,0,0,0) 70%); pointer-events: none; }
+  .puff { position: absolute; left: 0; top: 0; width: 14px; height: 14px; border-radius: 50%; background: rgba(245,236,210,.6); pointer-events: none;
+    animation: puff .7s ease-out forwards; }
+  @keyframes puff { from { transform: translate(var(--x), var(--y)) scale(.4); opacity: .8; } to { transform: translate(var(--x), calc(var(--y) - 10px)) scale(1.8); opacity: 0; } }
+  .pop { position: absolute; left: 0; top: 0; font: 700 clamp(18px, 3.4vh, 28px) "Prompt", sans-serif; color: #fff2c2; pointer-events: none;
+    text-shadow: 0 2px 0 rgba(90,50,10,.7), 0 0 10px rgba(255,210,120,.7); animation: pop 1s ease-out forwards; }
+  @keyframes pop { 0% { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } 20% { transform: translate(var(--x), calc(var(--y) - 14px)) scale(1.15); opacity: 1; }
+    100% { transform: translate(var(--x), calc(var(--y) - 46px)) scale(1); opacity: 0; } }
+  #panel { position: absolute; left: 50%; bottom: max(3.5vh, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(760px, 86vw); }
+  #tip { min-height: 2.8em; display: flex; align-items: flex-end; justify-content: center; text-align: center;
+    font-size: clamp(13px, 2.2vh, 17px); color: #f4fbf7; text-shadow: 0 1px 4px rgba(0,0,0,.8); transition: opacity .5s; }
+  #tip b { color: var(--gold); font-weight: 600; margin-right: .5em; }
+  #bar { position: relative; margin-top: 1.4vh; height: 12px; border-radius: 8px; background: rgba(10,25,26,.72);
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.6), 0 0 0 1px rgba(255,236,190,.28); overflow: hidden; }
+  #fill { position: relative; width: 0; height: 100%; border-radius: 8px; transition: width .25s ease;
+    background: linear-gradient(90deg, #5fd3b5, #b8f0a2 60%, #ffe39a); box-shadow: 0 0 14px rgba(170,255,210,.55); overflow: hidden; }
+  #fill::after { content: ""; position: absolute; inset: 0; width: 40%;
+    background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.55), rgba(255,255,255,0)); animation: shine 1.8s linear infinite; }
+  @keyframes shine { from { transform: translateX(-120%); } to { transform: translateX(320%); } }
+  #row { display: flex; justify-content: space-between; gap: 12px; margin-top: .9vh; font-size: clamp(12px, 1.9vh, 15px); color: rgba(238,246,242,.85); text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  #pct { font-weight: 600; color: var(--cream); font-variant-numeric: tabular-nums; }
+  #warn { margin-top: .6vh; font-size: clamp(11px, 1.7vh, 14px); color: #ffd08a; text-align: center; text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+  @media (max-height: 460px) { #brand { top: 7vh; } #pals img { width: 15vh; } }
+  @media (prefers-reduced-motion: reduce) { #bg, .mote, #pals img, #fill::after { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="turn">หมุนโทรศัพท์เป็นแนวนอนเพื่อเล่น ↻</div>
+<div id="loader">
+  <div id="bg"></div>
+  <div id="veil"></div>
+  <div id="motes"></div>
+  <div id="brand">
+    <h1 id="logo">ภูตไพร</h1>
+    <div id="sub">PHUTPRAI · ผจญภัยกับภูตแห่งพงไพร</div>
+  </div>
+  <div id="meadow"></div>
+  <div id="pals">
+    <img src="TemplateData/pal_fox.png" alt="" style="animation-delay:-.2s">
+    <img src="TemplateData/pal_dragon.png" alt="" style="animation-delay:-1.1s">
+    <img src="TemplateData/pal_madcap.png" alt="" style="animation-delay:-2.0s">
+    <img src="TemplateData/pal_rosehips.png" alt="" style="animation-delay:-.7s">
+    <img src="TemplateData/pal_swinecone.png" alt="" style="animation-delay:-1.6s">
+    <img src="TemplateData/pal_deadweight.png" alt="" style="animation-delay:-2.6s">
+  </div>
+  <div id="panel">
+    <div id="tip"></div>
+    <div id="bar"><div id="fill"></div></div>
+    <div id="row"><span id="msg">กำลังโหลดเกม…</span><span id="pct">0%</span></div>
+    <div id="warn"></div>
+  </div>
+</div>
+<script>
+// The data file is split into parts under 100 MB (GitHub Pages file limit) by AgentScripts/split_web.py,
+// listed in Build/parts.json; they are fetched, joined into one Blob and handed to the Unity loader as dataUrl.
+// Phones / tablets (coarse pointer) go to the mobile build in m/ (ASTC textures, touch controls); ?desktop keeps this one.
+// In m/ the page adds touch=1 to its URL, which switches on MobileTouch in the game.
+const q = new URLSearchParams(location.search);
+const inM = /\/m\/(index\.html)?$/.test(location.pathname);
+const coarse = matchMedia("(pointer: coarse)").matches && navigator.maxTouchPoints > 0;
+const redirect = !inM && coarse && !q.has("desktop");
+if (redirect) location.replace("m/" + location.search);
+const touch = inM || q.get("touch") === "1";
+if (inM && !q.has("touch")) { q.set("touch", "1"); history.replaceState(null, "", location.pathname + "?" + q); }
+if (touch) {
+  document.body.classList.add("touch");
+  // first tap: fullscreen + landscape where the browser allows it (Android Chrome; iOS ignores both)
+  addEventListener("touchend", () => {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+  }, { once: true });
+}
+const tag = inM ? "phutprai-m-" : "phutprai-";
+const mine = k => inM ? k.startsWith("phutprai-m-") : k.startsWith("phutprai-") && !k.startsWith("phutprai-m-");
+const buildUrl = "Build";
+const fill = document.getElementById("fill"), msg = document.getElementById("msg"), warn = document.getElementById("warn"), pct = document.getElementById("pct");
+if (!navigator.gpu) warn.textContent = touch
+  ? "เบราว์เซอร์นี้ไม่มี WebGPU — แนะนำ Chrome รุ่นล่าสุดบน Android หรือ Safari บน iOS 26 ขึ้นไป (หญ้าอาจไม่แสดง)"
+  : "เบราว์เซอร์นี้ไม่มี WebGPU — แนะนำ Chrome หรือ Edge รุ่นล่าสุดบนคอมพิวเตอร์ (หญ้าอาจไม่แสดง)";
+function setProgress(f) { f = Math.max(0, Math.min(1, f)); fill.style.width = (f * 100).toFixed(1) + "%"; pct.textContent = Math.floor(f * 100) + "%"; }
+
+// rising spirit lights
+(() => {
+  const box = document.getElementById("motes"), n = touch ? 16 : 26;
+  for (let i = 0; i < n; i++) {
+    const m = document.createElement("span"); m.className = "mote";
+    const s = 3 + Math.random() * 7;
+    m.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;--sway:${(Math.random() * 120 - 60).toFixed(0)}px;` +
+      `animation-duration:${(9 + Math.random() * 12).toFixed(1)}s;animation-delay:${(-Math.random() * 20).toFixed(1)}s`;
+    box.appendChild(m);
+  }
+})();
+
+// ---- tag on the meadow: one creature is "it" and chases the nearest, the rest flee (and hop); a catch swaps who is it.
+// Frames come from TemplateData/run_<id>.webp strips (sprites.json: frames, fps, foot/head = where feet and head sit in a frame).
+(async () => {
+  let meta;
+  try { meta = await (await fetch("TemplateData/sprites.json")).json(); } catch (e) { return; }
+  document.getElementById("pals").classList.add("hide");
+  const box = document.getElementById("meadow"), panel = document.getElementById("panel");
+  const kinds = [ // id, body height (x screen height), speed factor, flies
+    ["fox", .12, 1.15], ["dragon", .14, 1.05], ["madcap", .12, .85], ["rosehips", .115, .9], ["swinecone", .095, .95], ["deadweight", .085, 1.2, true]];
+  const R = [];
+  const say = (r, t) => {
+    const p = document.createElement("div"); p.className = "pop"; p.textContent = t;
+    p.style.setProperty("--x", r.cx + "px"); p.style.setProperty("--y", r.top + "px");
+    box.appendChild(p); setTimeout(() => p.remove(), 1000);
+  };
+  for (const [id, h, sp, fly] of kinds) {
+    const m = meta[id]; if (!m) continue;
+    const el = document.createElement("div"); el.className = "runner";
+    const spr = document.createElement("div"); spr.className = "spr";
+    spr.style.backgroundImage = "url(TemplateData/run_" + id + ".webp)";
+    spr.style.backgroundSize = (m.frames * 100) + "% 100%";
+    el.appendChild(spr);
+    const sh = document.createElement("div"); sh.className = "shadow";
+    if (!fly) box.appendChild(sh);
+    box.appendChild(el);
+    const r = { id, m, el, spr, sh, h, sp, fly, x: Math.random() * innerWidth, dir: Math.random() < .5 ? 1 : -1, phase: Math.random() * m.frames,
+                hop: -1, wait: 0, puff: 0, alt: .42 + Math.random() * .12, cx: 0, top: 0 };
+    el.addEventListener("pointerdown", e => { e.stopPropagation(); r.hop = 0; say(r, "♥"); });
+    R.push(r);
+  }
+  const ground = R.filter(r => !r.fly);
+  if (!ground.length) return;
+  let it = ground[Math.floor(Math.random() * ground.length)], last = performance.now();
+  const gap = (a, b) => b.x - a.x;
+  function step(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const H = innerHeight, W = innerWidth, gy = panel.getBoundingClientRect().top - H * .015, base = H * .2;
+    for (const r of R) {
+      const size = r.h * H * (H < 520 ? 1.25 : 1) / Math.max(.2, r.m.head - r.m.foot), wide = size * (r.m.aspect || 1);   // a bit bigger on phones
+      let speed = base * r.sp;
+      if (r.wait > 0) { r.wait -= dt; speed = 0; }
+      else if (r.fly) { }
+      else if (r === it) {
+        let tgt = null, best = 1e9;
+        for (const o of ground) if (o !== r && Math.abs(gap(r, o)) < best) { best = Math.abs(gap(r, o)); tgt = o; }
+        if (tgt) {
+          r.dir = Math.sign(gap(r, tgt)) || 1; speed *= 1.3;
+          if (best < size * .28 && tgt.wait <= 0) {           // tag!
+            say(tgt, "!"); tgt.hop = 0; tgt.wait = .7; r.wait = .9; r.dir = -r.dir; it = tgt;
+          }
+        }
+      } else {
+        const d = gap(it, r);
+        if (Math.abs(d) < W * .3) { r.dir = Math.sign(d) || r.dir; speed *= 1.12; if (r.hop < 0 && Math.random() < dt * .35) r.hop = 0; }
+        else { speed *= .7; if (Math.random() < dt * .12) r.dir = -r.dir; }
+      }
+      r.x += r.dir * speed * dt;
+      // the meadow wraps around, a little past both edges
+      const edge = wide * .6;
+      if (r.x > W + edge) r.x = -edge; else if (r.x < -edge) r.x = W + edge;
+      let y = r.fly ? H * r.alt + Math.sin(now / 700 + r.phase) * H * .03 : gy;
+      if (r.hop >= 0) { r.hop += dt; const t = r.hop / .55; if (t >= 1) r.hop = -1; else y -= Math.sin(t * Math.PI) * H * .07; }
+      r.phase = (r.phase + dt * r.m.fps * (speed > 0 ? Math.max(.6, speed / (base * r.sp)) : 0)) % r.m.frames;
+      const f = speed > 0 || r.fly ? Math.floor(r.phase) : 0;
+      r.spr.style.backgroundPosition = (r.m.frames > 1 ? f / (r.m.frames - 1) * 100 : 0) + "% 0";
+      const left = r.x - wide / 2, top = y - size * (1 - r.m.foot);
+      r.cx = r.x - 8; r.top = top + size * (1 - r.m.head) - 10;
+      r.el.style.width = wide + "px"; r.el.style.height = size + "px";
+      r.el.style.transform = "translate(" + left + "px," + top + "px)";
+      r.spr.style.transform = "scaleX(" + r.dir + ")";
+      if (!r.fly) {
+        const sw = wide * .55, k = r.hop >= 0 ? .75 : 1;
+        r.sh.style.width = sw * k + "px"; r.sh.style.height = sw * .22 * k + "px";
+        r.sh.style.transform = "translate(" + (r.x - sw * k / 2) + "px," + (gy - sw * .11 * k) + "px)";
+        // dust from the feet while running
+        if (speed > base * .9 && r.hop < 0 && (r.puff -= dt) < 0) {
+          r.puff = .22 + Math.random() * .12;
+          const p = document.createElement("div"); p.className = "puff";
+          p.style.setProperty("--x", (r.x - r.dir * wide * .3) + "px"); p.style.setProperty("--y", (gy - 10) + "px");
+          box.appendChild(p); setTimeout(() => p.remove(), 700);
+        }
+      }
+    }
+    if (document.getElementById("loader").style.display !== "none") requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+})();
+
+// tips while waiting
+const tips = [
+  "ภูตป่าที่ล้มลงแล้วจับได้แน่นอน 100% — รีบขว้างลูกแก้วก่อนมันฟื้น",
+  "ย่องเข้าหาภูตป่าจากด้านหลัง จะจับติดง่ายขึ้น",
+  "คู่หูเติบโตและวิวัฒนาการได้ถึง 3 ร่าง แต่ละร่างได้ท่าใหม่",
+  "ภูตที่อยู่บ้านภูตช่วยปลูกผักและทำของให้ แม้ปิดเกมไว้ก็ยังทำต่อ",
+  "ปลุกศิลาวาร์ปไว้ แล้วจะเดินทางไกลได้ในพริบตา",
+  touch ? "แตะปุ่ม \"แปลงร่าง\" เพื่อรวมร่างกับคู่หูแล้วออกวิ่งด้วยตัวเอง" : "กด T เพื่อรวมร่างกับคู่หูแล้วออกวิ่งด้วยตัวเอง",
+  "ฝนตกช่วยรดน้ำแปลงผักให้ — ผักโตตามเวลาจริง",
+  "บอสแห่งหุบเขารออยู่ ดูภารกิจที่กระดานประกาศในหมู่บ้าน",
+  touch ? "เปลี่ยนความคมชัดได้ที่ปุ่ม \"ภาพ\" มุมขวาบน" : "กด F2 เพื่อปรับเสียง",
+];
+const tipEl = document.getElementById("tip");
+let tipAt = Math.floor(Math.random() * tips.length);
+function nextTip() {
+  tipEl.style.opacity = 0;
+  setTimeout(() => { tipEl.innerHTML = "<span><b>เคล็ดลับ</b>" + tips[tipAt++ % tips.length] + "</span>"; tipEl.style.opacity = 1; }, 450);
+}
+nextTip(); const tipTimer = setInterval(nextTip, 6500);
+
+async function fetchParts() {
+  const list = await (await fetch(buildUrl + "/parts.json", { cache: "no-cache" })).json();
+  const total = list.parts.reduce((a, p) => a + p.size, 0);
+  let got = 0; const blobs = [];
+  let cache = null;
+  try {
+    cache = await caches.open(tag + total);
+    for (const k of await caches.keys()) if (mine(k) && k !== tag + total) await caches.delete(k);
+  } catch (e) { cache = null; }
+  for (const p of list.parts) {
+    // Cache Storage keeps the parts after the first visit (key = build size, so a new build re-downloads)
+    const url = buildUrl + "/" + p.name;
+    let res = cache ? await cache.match(url) : null;
+    if (!res) {
+      res = await fetch(url);
+      if (!res.ok) throw new Error(p.name + " " + res.status);
+      if (cache) { try { await cache.put(url, res.clone()); } catch (e) {} }
+    }
+    const reader = res.body.getReader(); const chunks = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value); got += value.length;
+      setProgress(got / total * 0.7);
+      msg.textContent = `กำลังดาวน์โหลดข้อมูลเกม ${(got / 1048576).toFixed(0)} / ${(total / 1048576).toFixed(0)} MB`;
+    }
+    blobs.push(new Blob(chunks));
+  }
+  return URL.createObjectURL(new Blob(blobs));
+}
+
+(async () => {
+  if (redirect) return;
+  try {
+    const dataUrl = await fetchParts();
+    msg.textContent = "กำลังเตรียมโลกของภูต… (ครั้งแรกอาจใช้เวลาสักครู่)";
+    const s = document.createElement("script");
+    s.src = buildUrl + "/webm.loader.js";
+    s.onload = () => createUnityInstance(document.getElementById("unity-canvas"), {
+      dataUrl: dataUrl,
+      devicePixelRatio: 1,   // no HiDPI upscaling: 4x fewer pixels on 2x screens (the game's "ภาพ" button raises it)
+      frameworkUrl: buildUrl + "/webm.framework.js.unityweb",
+      codeUrl: buildUrl + "/webm.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "DefaultCompany",
+      productName: "Phutprai",
+      productVersion: "0.1.0",
+    }, p => setProgress(0.7 + p * 0.3))
+      .then(inst => {
+        window.unityInstance = inst; setProgress(1); clearInterval(tipTimer);
+        const l = document.getElementById("loader"); l.classList.add("done");
+        setTimeout(() => { l.style.display = "none"; }, 950);
+      })
+      .catch(e => { msg.textContent = "โหลดเกมไม่สำเร็จ: " + e; });
+    document.body.appendChild(s);
+  } catch (e) { msg.textContent = "โหลดข้อมูลเกมไม่สำเร็จ: " + e; }
+})();
+</script>
+</body>
+</html>

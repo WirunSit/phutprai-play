@@ -1,0 +1,25 @@
+{
+ "source": "web.data.unityweb",
+ "parts": [
+  {
+   "name": "web.data.unityweb.part0",
+   "size": 99614720
+  },
+  {
+   "name": "web.data.unityweb.part1",
+   "size": 99614720
+  },
+  {
+   "name": "web.data.unityweb.part2",
+   "size": 99614720
+  },
+  {
+   "name": "web.data.unityweb.part3",
+   "size": 99614720
+  },
+  {
+   "name": "web.data.unityweb.part4",
+   "size": 33395932
+  }
+ ]
+}
